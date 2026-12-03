@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>UAE Hedge Fund &amp; Crypto Scenario Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0f1a1e;
+    --panel: #162428;
+    --panel-2: #1c2e33;
+    --line: #2a3f45;
+    --paper: #ece6d8;
+    --dim: #8fa3a6;
+    --brass: #d4a84b;
+    --gain: #7fc49a;
+    --loss: #e0745c;
+    --fee: #c9a24a;
+    --tax: #b5533c;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --ink: #f4f1ea;
+      --panel: #ffffff;
+      --panel-2: #f7f4ec;
+      --line: #d9d3c4;
+      --paper: #1b2427;
+      --dim: #5d6d70;
+      --brass: #8a6418;
+      --gain: #2e7d52;
+      --loss: #b23b26;
+      --fee: #946d1c;
+      --tax: #9a3a26;
+      color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font: 400 15px/1.55 "Newsreader", Georgia, "Times New Roman", serif;
+    padding: 28px 16px 40px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 26px; }
+  h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+  header p { color: var(--dim); margin-top: 8px; max-width: 62ch; }
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 22px; }
+  h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 18px; color: var(--brass); }
+  .field { margin-bottom: 18px; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 0.92rem; }
+  .val { color: var(--brass); font-weight: 600; font-variant-numeric: tabular-nums; }
+  select, input[type="number"] {
+    width: 100%; background: var(--ink); color: var(--paper); border: 1px solid var(--line);
+    border-radius: 3px; padding: 9px 11px; font: inherit; font-size: 0.95rem;
+  }
+  select:focus, input:focus-visible, button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  input[type="range"] { width: 100%; accent-color: var(--brass); }
+  .seg { display: grid; gap: 6px; }
+  .seg.three { grid-template-columns: repeat(3, 1fr); }
+  .seg.two { grid-template-columns: 1fr 1fr; }
+  .seg button {
+    background: var(--ink); color: var(--dim); border: 1px solid var(--line); border-radius: 3px;
+    padding: 8px 6px; font: inherit; font-size: 0.86rem; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .hint { font-size: 0.82rem; color: var(--dim); margin-top: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .kpi { border-top: 2px solid var(--line); padding-top: 10px; }
+  .kpi .label { font-size: 0.85rem; color: var(--dim); }
+  .kpi .value { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi .sub { font-size: 0.84rem; color: var(--dim); }
+  .pos { color: var(--gain); } .neg { color: var(--loss); } .fee { color: var(--fee); }
+  .sub-head { font-size: 1rem; font-weight: 600; margin: 24px 0 8px; }
+  .bar { height: 14px; width: 100%; background: var(--ink); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; display: flex; }
+  .bar div { height: 100%; transition: width .25s ease; }
+  .b-net { background: var(--gain); } .b-fee { background: var(--fee); } .b-tax { background: var(--tax); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; color: var(--dim); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+  .tag { border: 1px solid var(--line); padding: 3px 10px; border-radius: 2px; font-size: 0.82rem; color: var(--dim); }
+  .alert { padding: 12px 14px; border-left: 3px solid var(--brass); background: var(--panel-2); font-size: 0.92rem; }
+  .alert.danger { border-left-color: var(--loss); }
+  .alert p + p { margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; font-size: 0.85rem; color: var(--dim); }
+  tr.current td { background: var(--panel-2); }
+  footer { margin-top: 28px; font-size: 0.84rem; color: var(--dim); max-width: 80ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>UAE Hedge Fund &amp; Crypto Scenario Simulator</h1>
+    <p>Gross returns, fee drag with a high-water mark, market cycles, and UAE versus India tax impact across DIFC, ADGM and VARA structures.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-label="Parameters">
+      <h2>Parameters</h2>
+
+      <div class="field">
+        <label for="strategy" class="field-head"><span>Fund strategy</span></label>
+        <select id="strategy">
+          <option value="arbitrage">Market-neutral crypto arbitrage (12–20%)</option>
+          <option value="macro">Multi-strategy and global macro (10–18%)</option>
+          <option value="quant">Quant and systematic crypto (20–40%+)</option>
+          <option value="directional">Directional long-short crypto (−15% to +50%+)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="field-head"><span>Market scenario</span></div>
+        <div class="seg three" id="scenario-buttons">
+          <button type="button" data-scenario="bear" aria-pressed="false">Bear / stress</button>
+          <button type="button" data-scenario="base" aria-pressed="true">Base case</button>
+          <button type="button" data-scenario="bull" aria-pressed="false">Bull cycle</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="principal" class="field-head"><span>Initial principal (USD / USDT)</span><span class="val" id="principal-display"></span></label>
+        <input type="number" id="principal" value="100000" min="0" step="10000" />
+      </div>
+
+      <div class="field">
+        <label for="horizon" class="field-head"><span>Investment horizon</span><span class="val" id="horizon-display"></span></label>
+        <input type="range" id="horizon" min="1" max="5" step="1" value="1" />
+      </div>
+
+      <div class="field">
+        <label for="mgmtFee" class="field-head"><span>Management fee, on starting balance</span><span class="val" id="mgmtFee-display"></span></label>
+        <input type="range" id="mgmtFee" min="0" max="5" step="0.25" value="2" />
+      </div>
+
+      <div class="field">
+        <label for="perfFee" class="field-head"><span>Performance fee, above high-water mark</span><span class="val" id="perfFee-display"></span></label>
+        <input type="range" id="perfFee" min="0" max="30" step="1" value="20" />
+      </div>
+
+      <div class="field">
+        <div class="field-head"><span>Tax residency</span></div>
+        <div class="seg two" id="residency-buttons">
+          <button type="button" data-residency="uae" aria-pressed="true">UAE resident (0%)</button>
+          <button type="button" data-residency="india" aria-pressed="false">India resident</button>
+        </div>
+      </div>
+
+      <div class="field" id="india-rate-group" hidden>
+        <label for="indiaRate" class="field-head"><span>India rate, non-crypto proxy</span><span class="val" id="indiaRate-display"></span></label>
+        <input type="range" id="indiaRate" min="20" max="35.88" step="0.01" value="35.88" />
+        <div class="hint">Crypto and VDA strategies are fixed at 31.2% (Sec 115BBH). Non-crypto treatment depends on fund type and holding period, so this is a simplified proxy.</div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Results">
+      <h2>Projected outcome</h2>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Ending net balance</div>
+          <div class="value" id="kpi-ending"></div>
+          <div class="sub" id="kpi-cagr"></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Net take-home profit</div>
+          <div class="value" id="kpi-net-profit"></div>
+          <div class="sub" id="kpi-gross-profit"></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Total fund fees</div>
+          <div class="value fee" id="kpi-fees"></div>
+          <div class="sub" id="kpi-fee-split"></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Estimated tax</div>
+          <div class="value" id="kpi-tax"></div>
+          <div class="sub" id="kpi-tax-note"></div>
+        </div>
+      </div>
+
+      <div id="bar-container">
+        <div class="sub-head">Where cumulative gross profit goes</div>
+        <div class="bar">
+          <div class="b-net" id="bar-net" style="width:0%"></div>
+          <div class="b-fee" id="bar-fee" style="width:0%"></div>
+          <div class="b-tax" id="bar-tax" style="width:0%"></div>
+        </div>
+        <div class="legend">
+          <span><i class="b-net"></i>Net profit</span>
+          <span><i class="b-fee"></i>Fund fees</span>
+          <span><i class="b-tax"></i>Tax</span>
+        </div>
+      </div>
+      <div id="bar-note" class="hint" hidden></div>
+
+      <div class="tags" id="strategy-tags"></div>
+      <div class="alert" id="compliance-alert"></div>
+
+      <div class="sub-head">Year-one comparison across scenarios</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Gross return</th>
+            <th>Fund fees</th>
+            <th>Tax</th>
+            <th>Net profit</th>
+            <th>Net yield</th>
+          </tr>
+        </thead>
+        <tbody id="comparison-body"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <footer>
+    Informational simulation only. Fees are charged annually, performance fees use a high-water mark on post-fee, post-tax balances, and losses are not carried forward for tax. Not financial, legal or tax advice.
+  </footer>
+</div>
+
+<script>
+  const STRATEGIES = {
+    arbitrage: {
+      grossRates: { bear: 0.13, base: 0.225, bull: 0.275 },
+      regulator: "Dubai VARA / DIFC DFSA",
+      custody: "Segregated institutional custodian (Copper / Zodia)",
+      lockup: "6-month lock-up, monthly redemption (30d notice)",
+      minTicket: 100000,
+      isCrypto: true
+    },
+    macro: {
+      grossRates: { bear: 0.11, base: 0.195, bull: 0.25 },
+      regulator: "DIFC DFSA (Cat 3C) / ADGM FSRA",
+      custody: "Prime broker and tier-1 bank custody",
+      lockup: "12-month lock-up, quarterly redemption (60–90d notice)",
+      minTicket: 500000,
+      isCrypto: false
+    },
+    quant: {
+      grossRates: { bear: 0.08, base: 0.35, bull: 0.56 },
+      regulator: "ADGM FSRA / DIFC DFSA",
+      custody: "Off-exchange settlement (BitGo / Copper)",
+      lockup: "6–12 month lock-up, monthly or quarterly redemption",
+      minTicket: 250000,
+      isCrypto: true
+    },
+    directional: {
+      grossRates: { bear: -0.15, base: 0.28, bull: 0.68 },
+      regulator: "ADGM FSRA / Dubai VARA",
+      custody: "Qualified institutional custodian",
+      lockup: "12-month lock-up, quarterly redemption (45–90d notice)",
+      minTicket: 100000,
+      isCrypto: true
+    }
+  };
+
+  const SCENARIO_LABELS = { bear: "Bear / stress", base: "Base case", bull: "Bull cycle" };
+  const CRYPTO_INDIA_RATE = 0.312; // 30% + 4% cess, Sec 115BBH
+
+  const state = {
+    strategy: "arbitrage",
+    scenario: "base",
+    principal: 100000,
+    horizon: 1,
+    mgmtFee: 2,
+    perfFee: 20,
+    residency: "uae",
+    indiaRate: 35.88
+  };
+
+  const fmtUSD = (v) => (v < 0 ? "-" : "") + "$" + Math.abs(Math.round(v)).toLocaleString("en-US");
+  const fmtSigned = (v) => (v >= 0 ? "+" : "") + fmtUSD(v);
+  const fmtPct = (v) => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
+  const setText = (id, t) => { document.getElementById(id).textContent = t; };
+
+  function taxRateFor(strat) {
+    if (state.residency !== "india") return 0;
+    return strat.isCrypto ? CRYPTO_INDIA_RATE : state.indiaRate / 100;
+  }
+
+  // One year. hwm is the highest prior post-fee, post-tax balance.
+  function simulateYear(start, hwm, grossRate, mgmtPct, perfPct, taxRate) {
+    const gross = start * grossRate;
+    const mgmt = start * (mgmtPct / 100);
+    const valueBeforePerf = start + gross - mgmt;
+    const perf = Math.max(0, valueBeforePerf - hwm) * (perfPct / 100);
+    const totalFees = mgmt + perf;
+    const profitBeforeTax = gross - totalFees;
+    const tax = profitBeforeTax > 0 ? profitBeforeTax * taxRate : 0;
+    const netProfit = profitBeforeTax - tax;
+    const end = start + netProfit;
+    return { gross, mgmt, perf, totalFees, tax, netProfit, end, newHWM: Math.max(hwm, end) };
+  }
+
+  function simulateHorizon() {
+    const strat = STRATEGIES[state.strategy];
+    const grossRate = strat.grossRates[state.scenario];
+    const taxRate = taxRateFor(strat);
+    let balance = state.principal, hwm = state.principal;
+    let cumGross = 0, cumFees = 0, cumTax = 0, cumNet = 0;
+    for (let y = 1; y <= state.horizon; y++) {
+      const r = simulateYear(balance, hwm, grossRate, state.mgmtFee, state.perfFee, taxRate);
+      cumGross += r.gross; cumFees += r.totalFees; cumTax += r.tax; cumNet += r.netProfit;
+      balance = r.end; hwm = r.newHWM;
+    }
+    const cagr = state.principal > 0 && balance > 0
+      ? Math.pow(balance / state.principal, 1 / state.horizon) - 1
+      : -1;
+    return { endingBalance: balance, cumGross, cumFees, cumTax, cumNet, cagr, grossRate, taxRate };
+  }
+
+  function render() {
+    const strat = STRATEGIES[state.strategy];
+    const res = simulateHorizon();
+
+    setText("principal-display", fmtUSD(state.principal));
+    setText("horizon-display", state.horizon + (state.horizon === 1 ? " year" : " years"));
+    setText("mgmtFee-display", state.mgmtFee.toFixed(2) + "%");
+    setText("perfFee-display", state.perfFee + "%");
+    setText("indiaRate-display", state.indiaRate.toFixed(2) + "%");
+    document.getElementById("india-rate-group").hidden = !(state.residency === "india" && !strat.isCrypto);
+
+    setText("kpi-ending", fmtUSD(res.endingBalance));
+    setText("kpi-cagr", "Net annualized: " + fmtPct(res.cagr));
+
+    const netEl = document.getElementById("kpi-net-profit");
+    netEl.textContent = fmtSigned(res.cumNet);
+    netEl.className = "value " + (res.cumNet >= 0 ? "pos" : "neg");
+
+    const cumGrossPct = state.principal > 0 ? res.cumGross / state.principal : 0;
+    setText("kpi-gross-profit", "Cumulative gross: " + fmtPct(cumGrossPct));
+    setText("kpi-fees", "-" + fmtUSD(res.cumFees));
+    setText("kpi-fee-split", state.mgmtFee.toFixed(2) + "% management + " + state.perfFee + "% performance");
+    setText("kpi-tax", res.cumTax > 0 ? "-" + fmtUSD(res.cumTax) : "$0");
+
+    let taxNote;
+    if (state.residency === "uae") taxNote = "UAE: no personal income tax";
+    else if (strat.isCrypto) taxNote = "India Sec 115BBH: 31.2%";
+    else taxNote = "India non-crypto proxy: " + state.indiaRate.toFixed(2) + "%";
+    setText("kpi-tax-note", taxNote);
+
+    const bar = document.getElementById("bar-container");
+    const note = document.getElementById("bar-note");
+    if (res.cumGross > 0) {
+      bar.hidden = false;
+      const netPct = Math.max(0, Math.min(100, (res.cumNet / res.cumGross) * 100));
+      const feePct = Math.max(0, Math.min(100, (res.cumFees / res.cumGross) * 100));
+      const taxPct = Math.max(0, Math.min(100 - feePct, (res.cumTax / res.cumGross) * 100));
+      document.getElementById("bar-net").style.width = netPct + "%";
+      document.getElementById("bar-fee").style.width = feePct + "%";
+      document.getElementById("bar-tax").style.width = taxPct + "%";
+      note.hidden = res.cumNet >= 0;
+      note.textContent = "Fees and tax exceed gross profit, so net profit is negative.";
+    } else {
+      bar.hidden = true;
+      note.hidden = false;
+      note.textContent = "No positive gross profit in this scenario, so no allocation split is shown.";
+    }
+
+    document.getElementById("strategy-tags").innerHTML =
+      `<span class="tag">${strat.regulator}</span>` +
+      `<span class="tag">${strat.custody}</span>` +
+      `<span class="tag">${strat.lockup}</span>` +
+      `<span class="tag">Typical minimum ${fmtUSD(strat.minTicket)}</span>`;
+
+    const tbody = document.getElementById("comparison-body");
+    tbody.innerHTML = "";
+    const taxRate = taxRateFor(strat);
+    ["bear", "base", "bull"].forEach((sc) => {
+      const gRate = strat.grossRates[sc];
+      const y1 = simulateYear(state.principal, state.principal, gRate, state.mgmtFee, state.perfFee, taxRate);
+      const netYield = state.principal > 0 ? y1.netProfit / state.principal : 0;
+      const tr = document.createElement("tr");
+      if (sc === state.scenario) tr.className = "current";
+      tr.innerHTML =
+        `<td>${SCENARIO_LABELS[sc]}</td>` +
+        `<td>${fmtPct(gRate)}</td>` +
+        `<td class="fee">-${fmtUSD(y1.totalFees)}</td>` +
+        `<td>${y1.tax > 0 ? "-" + fmtUSD(y1.tax) : "$0"}</td>` +
+        `<td class="${y1.netProfit >= 0 ? "pos" : "neg"}">${fmtSigned(y1.netProfit)}</td>` +
+        `<td>${fmtPct(netYield)}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    const alertBox = document.getElementById("compliance-alert");
+    const warnings = [];
+    if (state.principal < strat.minTicket) {
+      warnings.push(`<p>Regulated DIFC and ADGM qualified-investor funds for this strategy typically require at least ${fmtUSD(strat.minTicket)}.</p>`);
+    }
+    if (state.residency === "india") {
+      warnings.push(`<p>Remitting funds abroad is subject to RBI LRS limits and FEMA rules. Losses on virtual digital assets cannot offset gains under Sec 115BBH. TDS and TCS obligations may apply. Confirm current rules with a qualified tax adviser.</p>`);
+    }
+    if (strat.grossRates[state.scenario] < 0) {
+      warnings.push(`<p>This scenario has a negative gross return. No performance fee is charged on losses, but management fees still reduce capital.</p>`);
+    }
+    if (warnings.length === 0) {
+      warnings.push(`<p>Before investing, confirm the manager holds an active DFSA Cat 3C, ADGM FSRA or VARA licence, uses an independent auditor, and never holds client USDT in personal wallets.</p>`);
+      alertBox.className = "alert";
+    } else {
+      alertBox.className = "alert danger";
+    }
+    alertBox.innerHTML = warnings.join("");
+  }
+
+  function selectOne(groupId, btn) {
+    document.querySelectorAll(`#${groupId} button`).forEach((b) => b.setAttribute("aria-pressed", "false"));
+    btn.setAttribute("aria-pressed", "true");
+  }
+
+  document.getElementById("strategy").addEventListener("change", (e) => {
+    state.strategy = e.target.value; render();
+  });
+  document.querySelectorAll("#scenario-buttons button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectOne("scenario-buttons", btn);
+      state.scenario = btn.dataset.scenario; render();
+    });
+  });
+  document.querySelectorAll("#residency-buttons button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectOne("residency-buttons", btn);
+      state.residency = btn.dataset.residency; render();
+    });
+  });
+  document.getElementById("principal").addEventListener("input", (e) => {
+    const v = parseFloat(e.target.value);
+    state.principal = isNaN(v) || v < 0 ? 0 : v; render();
+  });
+  document.getElementById("horizon").addEventListener("input", (e) => {
+    state.horizon = parseInt(e.target.value, 10); render();
+  });
+  document.getElementById("mgmtFee").addEventListener("input", (e) => {
+    state.mgmtFee = parseFloat(e.target.value); render();
+  });
+  document.getElementById("perfFee").addEventListener("input", (e) => {
+    state.perfFee = parseFloat(e.target.value); render();
+  });
+  document.getElementById("indiaRate").addEventListener("input", (e) => {
+    state.indiaRate = parseFloat(e.target.value); render();
+  });
+
+  render();
+</script>
+</body>
+</html>
