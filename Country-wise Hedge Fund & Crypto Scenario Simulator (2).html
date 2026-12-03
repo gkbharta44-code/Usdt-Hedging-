@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Country-wise Hedge Fund &amp; Crypto Scenario Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600;6..72,700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0f1a1e;
+    --panel: #162428;
+    --panel-2: #1c2e33;
+    --line: #2a3f45;
+    --paper: #ece6d8;
+    --dim: #8fa3a6;
+    --brass: #d4a84b;
+    --gain: #7fc49a;
+    --loss: #e0745c;
+    --fee: #c9a24a;
+    --tax: #b5533c;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --ink: #f4f1ea;
+      --panel: #ffffff;
+      --panel-2: #f7f4ec;
+      --line: #d9d3c4;
+      --paper: #1b2427;
+      --dim: #5d6d70;
+      --brass: #8a6418;
+      --gain: #2e7d52;
+      --loss: #b23b26;
+      --fee: #946d1c;
+      --tax: #9a3a26;
+      color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--ink);
+    color: var(--paper);
+    font: 400 15px/1.55 "Newsreader", Georgia, "Times New Roman", serif;
+    padding: 28px 16px 40px;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 26px; }
+  h1 { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+  header p { color: var(--dim); margin-top: 8px; max-width: 62ch; }
+  .grid { display: grid; grid-template-columns: 340px 1fr; gap: 28px; align-items: start; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 22px; }
+  h2 { font-size: 1.2rem; font-weight: 600; margin-bottom: 18px; color: var(--brass); }
+  .field { margin-bottom: 18px; }
+  .field-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; font-size: 0.92rem; }
+  .val { color: var(--brass); font-weight: 600; font-variant-numeric: tabular-nums; }
+  select, input[type="number"] {
+    width: 100%; background: var(--ink); color: var(--paper); border: 1px solid var(--line);
+    border-radius: 3px; padding: 9px 11px; font: inherit; font-size: 0.95rem;
+  }
+  select:focus, input:focus-visible, button:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+  input[type="range"] { width: 100%; accent-color: var(--brass); }
+  .seg { display: grid; gap: 6px; }
+  .seg.three { grid-template-columns: repeat(3, 1fr); }
+  .seg.two { grid-template-columns: 1fr 1fr; }
+  .seg button {
+    background: var(--ink); color: var(--dim); border: 1px solid var(--line); border-radius: 3px;
+    padding: 8px 6px; font: inherit; font-size: 0.86rem; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  .hint { font-size: 0.82rem; color: var(--dim); margin-top: 6px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .kpi { border-top: 2px solid var(--line); padding-top: 10px; }
+  .kpi .label { font-size: 0.85rem; color: var(--dim); }
+  .kpi .value { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi .sub { font-size: 0.84rem; color: var(--dim); }
+  .pos { color: var(--gain); } .neg { color: var(--loss); } .fee { color: var(--fee); }
+  .sub-head { font-size: 1rem; font-weight: 600; margin: 24px 0 8px; }
+  .bar { height: 14px; width: 100%; background: var(--ink); border: 1px solid var(--line); border-radius: 2px; overflow: hidden; display: flex; }
+  .bar div { height: 100%; transition: width .25s ease; }
+  .b-net { background: var(--gain); } .b-fee { background: var(--fee); } .b-tax { background: var(--tax); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; color: var(--dim); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0; }
+  .tag { border: 1px solid var(--line); padding: 3px 10px; border-radius: 2px; font-size: 0.82rem; color: var(--dim); }
+  .alert { padding: 12px 14px; border-left: 3px solid var(--brass); background: var(--panel-2); font-size: 0.92rem; }
+  .alert.danger { border-left-color: var(--loss); }
+  .alert p + p { margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.93rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: 600; font-size: 0.85rem; color: var(--dim); }
+  tr.current td { background: var(--panel-2); }
+  .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 12px; }
+  .checklist h3 { font-size: 0.98rem; font-weight: 600; margin-bottom: 6px; }
+  .checklist ul { list-style: none; }
+  .checklist li { font-size: 0.92rem; padding: 5px 0; border-bottom: 1px solid var(--line); }
+  .checklist label { display: flex; gap: 10px; cursor: pointer; }
+  .checklist input { margin-top: 5px; accent-color: var(--brass); }
+  .checklist .note { font-size: 0.84rem; color: var(--dim); margin-top: 10px; }
+  footer { margin-top: 28px; font-size: 0.84rem; color: var(--dim); max-width: 80ch; }
+  .wrap { display: flex; flex-direction: column; gap: 28px; }
+  .wrap > .grid { order: 0; }
+  .wrap > section[aria-label="Country requirements"] { order: 1; margin-top: 0 !important; }
+  .wrap > section[aria-label="Transfer documentation checklist"] { order: 2; margin-top: 0 !important; }
+  .wrap > footer { order: 3; margin-top: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Country-wise Hedge Fund &amp; Crypto Scenario Simulator</h1>
+    <p>Model gross returns, fee drag with a high-water mark, market cycles, and tax impact for the country you select.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-label="Parameters">
+      <h2>Parameters</h2>
+
+      <div class="field">
+        <label for="strategy" class="field-head"><span>Fund strategy</span></label>
+        <select id="strategy">
+          <option value="arbitrage">Market-neutral crypto arbitrage (12–20%)</option>
+          <option value="macro">Multi-strategy and global macro (10–18%)</option>
+          <option value="quant">Quant and systematic crypto (20–40%+)</option>
+          <option value="directional">Directional long-short crypto (−15% to +50%+)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <div class="field-head"><span>Market scenario</span></div>
+        <div class="seg three" id="scenario-buttons">
+          <button type="button" data-scenario="bear" aria-pressed="false">Bear / stress</button>
+          <button type="button" data-scenario="base" aria-pressed="true">Base case</button>
+          <button type="button" data-scenario="bull" aria-pressed="false">Bull cycle</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="principal" class="field-head"><span>Initial principal (USD / USDT)</span><span class="val" id="principal-display"></span></label>
+        <input type="number" id="principal" value="100000" min="0" step="10000" />
+      </div>
+
+      <div class="field">
+        <label for="horizon" class="field-head"><span>Investment horizon</span><span class="val" id="horizon-display"></span></label>
+        <input type="range" id="horizon" min="1" max="5" step="1" value="1" />
+      </div>
+
+      <div class="field">
+        <label for="mgmtFee" class="field-head"><span>Management fee, on starting balance</span><span class="val" id="mgmtFee-display"></span></label>
+        <input type="range" id="mgmtFee" min="0" max="5" step="0.25" value="2" />
+      </div>
+
+      <div class="field">
+        <label for="perfFee" class="field-head"><span>Performance fee, above high-water mark</span><span class="val" id="perfFee-display"></span></label>
+        <input type="range" id="perfFee" min="0" max="30" step="1" value="20" />
+      </div>
+
+      <div class="field">
+        <label for="simCountry" class="field-head"><span>Country of tax residency</span></label>
+        <select id="simCountry" aria-label="Country of tax residency"></select>
+        <input type="number" id="fxRate" min="0" step="0.0001" aria-label="USD to local exchange rate" style="margin-top:8px" />
+        <div class="hint" id="fx-note"></div>
+      </div>
+
+      <div class="field" id="tax-rate-group">
+        <label for="indiaRate" class="field-head"><span>Tax rate on fund profit</span><span class="val" id="taxRate-display"></span></label>
+        <input type="range" id="taxRate" min="0" max="40" step="0.25" value="0" />
+        <div class="hint" id="tax-note"></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Results">
+      <h2>Projected outcome</h2>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="label">Ending net balance</div>
+          <div class="value" id="kpi-ending"></div>
+          <div class="sub" id="kpi-cagr"></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Net take-home profit</div>
+          <div class="value" id="kpi-net-profit"></div>
+          <div class="sub" id="kpi-gross-profit"></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Total fund fees</div>
+          <div class="value fee" id="kpi-fees"></div>
+          <div class="sub" id="kpi-fee-split"></div>
+        </div>
+        <div class="kpi">
+          <div class="label">Estimated tax</div>
+          <div class="value" id="kpi-tax"></div>
+          <div class="sub" id="kpi-tax-note"></div>
+        </div>
+      </div>
+
+      <div id="bar-container">
+        <div class="sub-head">Where cumulative gross profit goes</div>
+        <div class="bar">
+          <div class="b-net" id="bar-net" style="width:0%"></div>
+          <div class="b-fee" id="bar-fee" style="width:0%"></div>
+          <div class="b-tax" id="bar-tax" style="width:0%"></div>
+        </div>
+        <div class="legend">
+          <span><i class="b-net"></i>Net profit</span>
+          <span><i class="b-fee"></i>Fund fees</span>
+          <span><i class="b-tax"></i>Tax</span>
+        </div>
+      </div>
+      <div id="bar-note" class="hint" hidden></div>
+
+      <div class="tags" id="strategy-tags"></div>
+      <div class="alert" id="compliance-alert"></div>
+
+      <div class="sub-head">Year-one comparison across scenarios</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Scenario</th>
+            <th>Gross return</th>
+            <th>Fund fees</th>
+            <th>Tax</th>
+            <th>Net profit</th>
+            <th>Net yield</th>
+          </tr>
+        </thead>
+        <tbody id="comparison-body"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:28px" aria-label="Transfer documentation checklist">
+    <h2>5. Transfer documentation preliminary checklist</h2>
+    <p class="hint" style="margin-bottom:6px">Keep these records current and consistent so a large bank transfer can be explained. Indian banks review source of funds and tax status under RBI AML rules, and a complete file is the main way to avoid delays. Every record should match the others on dates, amounts and names.</p>
+    <div class="checklist">
+      <div>
+        <h3>Source of funds</h3>
+        <ul>
+          <li><label><input type="checkbox" /> ITR-V acknowledgments and income computation for the years you invested</label></li>
+          <li><label><input type="checkbox" /> Form 16, salary slips, or audited accounts and GST filings</label></li>
+          <li><label><input type="checkbox" /> Gift deeds, inheritance papers or property sale agreements, if any part of the capital came from these</label></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Bank to exchange trail</h3>
+        <ul>
+          <li><label><input type="checkbox" /> Bank statements covering each transfer to an exchange, with NEFT, RTGS, IMPS or UPI entries marked</label></li>
+          <li><label><input type="checkbox" /> For P2P purchases, order records that match the bank debits</label></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Exchange history</h3>
+        <ul>
+          <li><label><input type="checkbox" /> KYC and account profile screenshots showing name, PAN and verification status</label></li>
+          <li><label><input type="checkbox" /> Unedited trade and ledger exports (CSV) for deposits, trades and withdrawals</label></li>
+          <li><label><input type="checkbox" /> Official account statements from the exchange</label></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Self-custody wallets</h3>
+        <ul>
+          <li><label><input type="checkbox" /> List of every wallet address you own</label></li>
+          <li><label><input type="checkbox" /> Block explorer exports showing transfers between your exchange and wallets</label></li>
+          <li><label><input type="checkbox" /> Proof of wallet control, if the bank asks for it</label></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tax compliance</h3>
+        <ul>
+          <li><label><input type="checkbox" /> AIS or Form 26AS showing 1% TDS under Sec 194S from exchanges</label></li>
+          <li><label><input type="checkbox" /> Capital gains report showing 30% tax under Sec 115BBH, checked by a CA</label></li>
+          <li><label><input type="checkbox" /> CA certificate on source of funds and tax, if your bank or case requires one</label></li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">Tell your bank in advance before a large transfer. Keep records for the years your tax filings require. Rules and rates change, so confirm current requirements with a qualified CA or tax adviser. This checklist is for documentation and does not replace reporting obligations.</p>
+  </section>
+
+  <section class="panel" style="margin-top:28px" aria-label="Country requirements">
+    <h2>4. Country requirements</h2>
+    <p class="hint" style="margin-bottom:12px">Adds the regulator, reporting threshold and extra documents for a selected country. Rules change often, so check each entry with the official regulator before relying on it.</p>
+    <select id="country" aria-label="Country">
+      <option value="in">India</option>
+      <option value="ae" selected>UAE</option>
+      <option value="us">United States</option>
+      <option value="uk">United Kingdom</option>
+      <option value="sg">Singapore</option>
+      <option value="hk">Hong Kong</option>
+      <option value="eu">European Union</option>
+      <option value="ca">Canada</option>
+      <option value="au">Australia</option>
+    </select>
+    <div id="country-detail" class="alert" style="margin-top:14px"></div>
+  </section>
+
+  <section class="panel" style="margin-top:0;order:3" aria-label="Agencies and service providers">
+    <h2>6. Agencies and service providers</h2>
+    <p class="hint" style="margin-bottom:12px">Who licenses, oversees and safeguards the fund for the selected country. The roles follow the structure in the UAE Hedge Fund Profitability Overview; the regulator, tax and AML agencies change with the country.</p>
+    <div id="agency-body"></div>
+  </section>
+
+  <section class="panel" style="margin-top:0;order:3" aria-label="Currency values">
+    <h2>7. Currency and USD rate by country</h2>
+    <p class="hint" style="margin-bottom:12px">One US dollar in each country's currency. Sources: INR from the RBI reference rate (11 Nov 2026); GBP from the Bank of England daily spot rate (date not shown); EUR from the ECB reference rate (23 Oct 2026); SGD from the MAS closing rate (30 Sep 2026); HKD is the midpoint of the HKMA 7.75 to 7.85 band. CAD is the Bank of Canada rate from its daily digest for about 20 November 2026 (USD/CAD 1.4317 to 1.4325, midpoint shown). AUD is the Reserve Bank of Australia official rate for 14 October 2026 (0.7002 USD per AUD), inverted. AED is the official peg. None of these are today's rates, so check the source links before relying on any figure.</p>
+    <div id="currency-body"></div>
+  </section>
+
+  <section class="panel" style="margin-top:0;order:3" aria-label="Investment value by country">
+    <h2>8. Investment value by country (local currency)</h2>
+    <p class="hint" style="margin-bottom:12px">Each country uses its own tax rate, fees and xe.com rate from the sections above. Strategy, scenario, principal and horizon are the ones currently selected.</p>
+    <div id="invest-body"></div>
+  </section>
+
+  <footer>
+    Informational simulation only. Fees are charged annually, performance fees use a high-water mark on post-fee, post-tax balances, and losses are not carried forward for tax. Not financial, legal or tax advice.
+  </footer>
+</div>
+
+<script>
+  const STRATEGIES = {
+    arbitrage: {
+      grossRates: { bear: 0.13, base: 0.225, bull: 0.275 },
+      regulator: "Dubai VARA / DIFC DFSA",
+      custody: "Segregated institutional custodian (Copper / Zodia)",
+      lockup: "6-month lock-up, monthly redemption (30d notice)",
+      minTicket: 100000,
+      isCrypto: true
+    },
+    macro: {
+      grossRates: { bear: 0.11, base: 0.195, bull: 0.25 },
+      regulator: "DIFC DFSA (Cat 3C) / ADGM FSRA",
+      custody: "Prime broker and tier-1 bank custody",
+      lockup: "12-month lock-up, quarterly redemption (60–90d notice)",
+      minTicket: 500000,
+      isCrypto: false
+    },
+    quant: {
+      grossRates: { bear: 0.08, base: 0.35, bull: 0.56 },
+      regulator: "ADGM FSRA / DIFC DFSA",
+      custody: "Off-exchange settlement (BitGo / Copper)",
+      lockup: "6–12 month lock-up, monthly or quarterly redemption",
+      minTicket: 250000,
+      isCrypto: true
+    },
+    directional: {
+      grossRates: { bear: -0.15, base: 0.28, bull: 0.68 },
+      regulator: "ADGM FSRA / Dubai VARA",
+      custody: "Qualified institutional custodian",
+      lockup: "12-month lock-up, quarterly redemption (45–90d notice)",
+      minTicket: 100000,
+      isCrypto: true
+    }
+  };
+
+  const SCENARIO_LABELS = { bear: "Bear / stress", base: "Base case", bull: "Bull cycle" };
+  const CRYPTO_INDIA_RATE = 0.312; // 30% + 4% cess, Sec 115BBH
+
+  const state = {
+    strategy: "arbitrage",
+    scenario: "base",
+    principal: 100000,
+    horizon: 1,
+    mgmtFee: 2,
+    perfFee: 20,
+    country: "ae",
+    taxRate: 0,
+    fx: 0,
+    ccy: 'USD'
+  };
+
+  const fmtUSD = (v) => { const r = state.fx > 0 ? state.fx : 1; const cur = state.fx > 0 ? state.ccy : 'USD'; const n = Math.round(v * r); return (n < 0 ? '-' : '') + cur + ' ' + Math.abs(n).toLocaleString('en-US'); };
+  const fmtSigned = (v) => (v >= 0 ? "+" : "") + fmtUSD(v);
+  const fmtPct = (v) => (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
+  const setText = (id, t) => { document.getElementById(id).textContent = t; };
+
+  const TAX = {
+    ae: { name: 'UAE', rate: 0, note: 'UAE: no personal income tax or capital gains tax for individuals.' },
+    in: { name: 'India', rate: 31.2, note: 'India: crypto (VDA) gains are taxed at 30% plus 4% cess under Sec 115BBH.' },
+    us: { name: 'United States', rate: 23.8, note: 'US: top long-term capital gains rate of 20% plus 3.8% net investment income tax. Short-term gains can be taxed at up to 37% plus 3.8%.' },
+    uk: { name: 'United Kingdom', rate: 24, note: 'UK: higher-rate capital gains tax of 24%. The basic rate is 18%.' },
+    sg: { name: 'Singapore', rate: 0, note: 'Singapore: generally no capital gains tax, but trading income can be taxed.' },
+    hk: { name: 'Hong Kong', rate: 0, note: 'Hong Kong: generally no tax on capital gains, but trading profits can be taxed.' },
+    eu: { name: 'European Union', rate: 26.375, note: 'EU proxy based on Germany: 25% plus 5.5% solidarity surcharge. Private crypto held over one year is generally exempt. Rules differ by member state.' },
+    ca: { name: 'Canada', rate: 26.8, note: 'Canada: half of capital gains are taxable, so the top combined rate is roughly 26.8%. This varies by province.' },
+    au: { name: 'Australia', rate: 23.5, note: 'Australia: a 50% CGT discount applies to assets held over 12 months, so the top rate is about 23.5%.' }
+  };
+
+  // Placeholder fee defaults per country: [management %, performance %]. These are not regulatory figures; replace them with your own assumptions.
+  const FEES = { ae: [2, 20], in: [2, 20], us: [2, 20], uk: [2, 20], sg: [2, 20], hk: [2, 20], eu: [2, 20], ca: [2, 20], au: [2, 20] };
+
+  // Placeholder starting parameters per country. Replace these with your own assumptions.
+  const PARAMS = {
+    ae: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    in: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    us: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    uk: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    sg: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    hk: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    eu: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    ca: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 },
+    au: { strategy: 'arbitrage', scenario: 'base', principal: 100000, horizon: 1 }
+  };
+
+  function taxRateFor(strat) { return state.taxRate / 100; }
+
+  // One year. hwm is the highest prior post-fee, post-tax balance.
+  function simulateYear(start, hwm, grossRate, mgmtPct, perfPct, taxRate) {
+    const gross = start * grossRate;
+    const mgmt = start * (mgmtPct / 100);
+    const valueBeforePerf = start + gross - mgmt;
+    const perf = Math.max(0, valueBeforePerf - hwm) * (perfPct / 100);
+    const totalFees = mgmt + perf;
+    const profitBeforeTax = gross - totalFees;
+    const tax = profitBeforeTax > 0 ? profitBeforeTax * taxRate : 0;
+    const netProfit = profitBeforeTax - tax;
+    const end = start + netProfit;
+    return { gross, mgmt, perf, totalFees, tax, netProfit, end, newHWM: Math.max(hwm, end) };
+  }
+
+  function simulateHorizon() {
+    const strat = STRATEGIES[state.strategy];
+    const grossRate = strat.grossRates[state.scenario];
+    const taxRate = taxRateFor(strat);
+    let balance = state.principal, hwm = state.principal;
+    let cumGross = 0, cumFees = 0, cumTax = 0, cumNet = 0;
+    for (let y = 1; y <= state.horizon; y++) {
+      const r = simulateYear(balance, hwm, grossRate, state.mgmtFee, state.perfFee, taxRate);
+      cumGross += r.gross; cumFees += r.totalFees; cumTax += r.tax; cumNet += r.netProfit;
+      balance = r.end; hwm = r.newHWM;
+    }
+    const cagr = state.principal > 0 && balance > 0
+      ? Math.pow(balance / state.principal, 1 / state.horizon) - 1
+      : -1;
+    return { endingBalance: balance, cumGross, cumFees, cumTax, cumNet, cagr, grossRate, taxRate };
+  }
+
+  function render() {
+    const strat = STRATEGIES[state.strategy];
+    const res = simulateHorizon();
+
+    setText("principal-display", fmtUSD(state.principal));
+    setText("horizon-display", state.horizon + (state.horizon === 1 ? " year" : " years"));
+    setText("mgmtFee-display", state.mgmtFee.toFixed(2) + "%");
+    setText("perfFee-display", state.perfFee + "%");
+    setText("taxRate-display", state.taxRate.toFixed(2) + "%");
+    setText("tax-note", TAX[state.country].note + " Rates are approximate top-bracket proxies. Check with a tax adviser.");
+
+    setText("kpi-ending", fmtUSD(res.endingBalance));
+    setText("kpi-cagr", "Net annualized: " + fmtPct(res.cagr));
+
+    const netEl = document.getElementById("kpi-net-profit");
+    netEl.textContent = fmtSigned(res.cumNet);
+    netEl.className = "value " + (res.cumNet >= 0 ? "pos" : "neg");
+
+    const cumGrossPct = state.principal > 0 ? res.cumGross / state.principal : 0;
+    setText("kpi-gross-profit", "Cumulative gross: " + fmtPct(cumGrossPct));
+    setText("kpi-fees", "-" + fmtUSD(res.cumFees));
+    setText("kpi-fee-split", state.mgmtFee.toFixed(2) + "% management + " + state.perfFee + "% performance");
+    setText("kpi-tax", res.cumTax > 0 ? "-" + fmtUSD(res.cumTax) : "$0");
+
+    setText("kpi-tax-note", state.taxRate.toFixed(2) + "% on fund profit, " + TAX[state.country].name);
+
+    const bar = document.getElementById("bar-container");
+    const note = document.getElementById("bar-note");
+    if (res.cumGross > 0) {
+      bar.hidden = false;
+      const netPct = Math.max(0, Math.min(100, (res.cumNet / res.cumGross) * 100));
+      const feePct = Math.max(0, Math.min(100, (res.cumFees / res.cumGross) * 100));
+      const taxPct = Math.max(0, Math.min(100 - feePct, (res.cumTax / res.cumGross) * 100));
+      document.getElementById("bar-net").style.width = netPct + "%";
+      document.getElementById("bar-fee").style.width = feePct + "%";
+      document.getElementById("bar-tax").style.width = taxPct + "%";
+      note.hidden = res.cumNet >= 0;
+      note.textContent = "Fees and tax exceed gross profit, so net profit is negative.";
+    } else {
+      bar.hidden = true;
+      note.hidden = false;
+      note.textContent = "No positive gross profit in this scenario, so no allocation split is shown.";
+    }
+
+    document.getElementById("strategy-tags").innerHTML =
+      `<span class="tag">${COUNTRIES[state.country].regulator}</span>` +
+      `<span class="tag">${strat.custody}</span>` +
+      `<span class="tag">${strat.lockup}</span>` +
+      `<span class="tag">Typical minimum ${fmtUSD(strat.minTicket)}</span>`;
+
+    const tbody = document.getElementById("comparison-body");
+    tbody.innerHTML = "";
+    const taxRate = taxRateFor(strat);
+    ["bear", "base", "bull"].forEach((sc) => {
+      const gRate = strat.grossRates[sc];
+      const y1 = simulateYear(state.principal, state.principal, gRate, state.mgmtFee, state.perfFee, taxRate);
+      const netYield = state.principal > 0 ? y1.netProfit / state.principal : 0;
+      const tr = document.createElement("tr");
+      if (sc === state.scenario) tr.className = "current";
+      tr.innerHTML =
+        `<td>${SCENARIO_LABELS[sc]}</td>` +
+        `<td>${fmtPct(gRate)}</td>` +
+        `<td class="fee">-${fmtUSD(y1.totalFees)}</td>` +
+        `<td>${y1.tax > 0 ? "-" + fmtUSD(y1.tax) : "$0"}</td>` +
+        `<td class="${y1.netProfit >= 0 ? "pos" : "neg"}">${fmtSigned(y1.netProfit)}</td>` +
+        `<td>${fmtPct(netYield)}</td>`;
+      tbody.appendChild(tr);
+    });
+
+    const alertBox = document.getElementById("compliance-alert");
+    const warnings = [];
+    if (state.principal < strat.minTicket) {
+      warnings.push(`<p>Regulated DIFC and ADGM qualified-investor funds for this strategy typically require at least ${fmtUSD(strat.minTicket)}.</p>`);
+    }
+    if (state.country === "in") {
+      warnings.push(`<p>Remitting funds abroad is subject to RBI LRS limits and FEMA rules. Losses on virtual digital assets cannot offset gains under Sec 115BBH. TDS and TCS obligations may apply. Confirm current rules with a qualified tax adviser.</p>`);
+    }
+    if (strat.grossRates[state.scenario] < 0) {
+      warnings.push(`<p>This scenario has a negative gross return. No performance fee is charged on losses, but management fees still reduce capital.</p>`);
+    }
+    if (warnings.length === 0) {
+      warnings.push(`<p>Before investing, confirm the manager holds an active licence from ${COUNTRIES[state.country].regulator}, uses an independent auditor, and never holds client USDT in personal wallets.</p>`);
+      alertBox.className = "alert";
+    } else {
+      alertBox.className = "alert danger";
+    }
+    alertBox.innerHTML = warnings.join("");
+    renderInvestmentTable();
+  }
+
+  function selectOne(groupId, btn) {
+    document.querySelectorAll(`#${groupId} button`).forEach((b) => b.setAttribute("aria-pressed", "false"));
+    btn.setAttribute("aria-pressed", "true");
+  }
+
+  document.getElementById("strategy").addEventListener("change", (e) => {
+    state.strategy = e.target.value; render();
+  });
+  document.querySelectorAll("#scenario-buttons button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      selectOne("scenario-buttons", btn);
+      state.scenario = btn.dataset.scenario; render();
+    });
+  });
+  const simCountry = document.getElementById('simCountry');
+  simCountry.innerHTML = Array.from(document.getElementById('country').options)
+    .map((o) => `<option value="${o.value}">${o.text}</option>`).join('');
+
+  function setCountry(code) {
+    state.country = code;
+    state.taxRate = TAX[code].rate;
+    state.mgmtFee = FEES[code][0];
+    state.perfFee = FEES[code][1];
+    document.getElementById('mgmtFee').value = FEES[code][0];
+    document.getElementById('perfFee').value = FEES[code][1];
+    const p = PARAMS[code];
+    state.strategy = p.strategy;
+    state.scenario = p.scenario;
+    state.principal = p.principal;
+    state.horizon = p.horizon;
+    document.getElementById('strategy').value = p.strategy;
+    document.getElementById('principal').value = p.principal;
+    document.getElementById('horizon').value = p.horizon;
+    selectOne('scenario-buttons', document.querySelector(`#scenario-buttons button[data-scenario="${p.scenario}"]`));
+    simCountry.value = code;
+    const cur = CURRENCY[code];
+    state.ccy = cur[0];
+    state.fx = cur[1] || 0;
+    document.getElementById('fxRate').value = cur[1] || '';
+    document.getElementById('fx-note').innerHTML = 'Amounts shown in ' + cur[0] + '. <a href="https://www.xe.com/currencyconverter/convert/?Amount=1&From=USD&To=' + cur[0] + '" target="_blank" rel="noopener" style="color:var(--brass)">Check the current USD rate on xe.com</a> and enter it above.';
+    document.getElementById('taxRate').value = TAX[code].rate;
+    document.getElementById('country').value = code;
+    renderCountry();
+    renderChecklist();
+    renderAgencies();
+    render();
+  }
+
+  simCountry.addEventListener('change', (e) => setCountry(e.target.value));
+  document.getElementById("principal").addEventListener("input", (e) => {
+    const v = parseFloat(e.target.value);
+    state.principal = isNaN(v) || v < 0 ? 0 : v; render();
+  });
+  document.getElementById("horizon").addEventListener("input", (e) => {
+    state.horizon = parseInt(e.target.value, 10); render();
+  });
+  document.getElementById("mgmtFee").addEventListener("input", (e) => {
+    state.mgmtFee = parseFloat(e.target.value); render();
+  });
+  document.getElementById("perfFee").addEventListener("input", (e) => {
+    state.perfFee = parseFloat(e.target.value); render();
+  });
+  document.getElementById("taxRate").addEventListener("input", (e) => {
+    state.taxRate = parseFloat(e.target.value); render();
+  });
+
+  const COUNTRIES = {
+    in: {
+      regulator: `RBI for banking and FEMA/LRS; Income Tax Department for VDA tax`,
+      threshold: `No single cash-deposit limit on this page. Banks may query large transfers under RBI AML rules, and PMLA requires reporting of large cash transactions.`,
+      docs: [`Bank statements with NEFT, RTGS, IMPS or UPI entries marked`, `LRS purpose and remittance records for any outward transfer`, `AIS or Form 26AS showing 1% TDS under Sec 194S`, `Capital gains report under Sec 115BBH (30% plus 4% cess)`],
+      note: `Losses on virtual digital assets cannot be set off against other income. Confirm current LRS and TDS rules with a CA.`,
+      link: `https://www.rbi.org.in`
+    },
+    ae: {
+      regulator: `VARA (Dubai), ADGM FSRA (Abu Dhabi) or DFSA (DIFC), depending on where the fund or exchange is licensed`,
+      threshold: `Cash thresholds apply to dealers in precious metals and stones, not to most crypto transfers. Confirm with the licensing regulator.`,
+      docs: [`Source of funds and source of wealth evidence`, `Exchange or fund licence confirmation`, `Custody arrangement documents`],
+      note: `The UAE levies no personal income tax, but source-of-funds checks still apply to bank transfers.`,
+      link: `https://www.vara.ae`
+    },
+    us: {
+      regulator: `FinCEN (Bank Secrecy Act); IRS for tax`,
+      threshold: `Currency transaction reports (FinCEN Form 112) are required for cash transactions over $10,000 in one business day. The 2020 proposal for reporting unhosted-wallet transfers was withdrawn, so check its current status.`,
+      docs: [`Bank statements and exchange records`, `Form 8300 if a business received more than $10,000 in cash`, `FBAR (FinCEN Form 114) if foreign accounts total $10,000 or more at any point in the year`, `Form 1099-DA and capital gains records for crypto sales`],
+      note: `Structuring transactions to avoid the $10,000 threshold is a federal offence, even when the money is legitimate.`,
+      link: `https://www.fincen.gov`
+    },
+    uk: {
+      regulator: `FCA (AML registration for crypto firms); HMRC for capital gains`,
+      threshold: `No fixed threshold on this page. Banks apply source-of-funds and source-of-wealth checks to large transfers.`,
+      docs: [`Source of funds evidence for each transfer`, `Source of wealth documents, such as accounts or sale records`, `HMRC capital gains records`],
+      note: `Firms providing crypto services in the UK must be FCA-registered. Check the exchange appears on the FCA register.`,
+      link: `https://www.fca.org.uk`
+    },
+    sg: {
+      regulator: `MAS under the Payment Services Act`,
+      threshold: `No fixed threshold on this page. Banks apply source-of-funds checks to large transfers.`,
+      docs: [`Source of funds and source of wealth evidence`, `Exchange records showing the licensed provider`],
+      note: `Individuals generally pay no capital gains tax in Singapore, but banks still review large transfers.`,
+      link: `https://www.mas.gov.sg`
+    },
+    hk: {
+      regulator: `SFC for licensed virtual asset trading platforms`,
+      threshold: `No fixed threshold on this page. Banks apply source-of-funds checks to large transfers.`,
+      docs: [`Source of funds and source of wealth evidence`, `Confirmation that the platform holds an SFC licence`],
+      note: `Check the platform is SFC-licensed before depositing funds.`,
+      link: `https://www.sfc.hk`
+    },
+    eu: {
+      regulator: `National authorities under MiCA (crypto-asset service providers). Examples include BaFin in Germany and AMF in France.`,
+      threshold: `Under the EU transfer-of-funds rules, crypto transfers require originator and beneficiary information with no minimum amount.`,
+      docs: [`Source of funds evidence`, `Confirmation the provider is MiCA-authorised`, `Tax records. Rules differ by member state.`],
+      note: `Check the provider on the national regulator's register, since tax treatment varies by country.`,
+      link: `https://www.esma.europa.eu`
+    },
+    ca: {
+      regulator: `FINTRAC for money services businesses; CRA for tax`,
+      threshold: `Large cash transaction reports are filed for cash of $10,000 or more in a single transaction or related transactions.`,
+      docs: [`Source of funds evidence`, `Exchange registration with FINTRAC, where applicable`, `CRA capital gains records`],
+      note: `Confirm the exchange is registered as a money services business with FINTRAC.`,
+      link: `https://fintrac-canafe.canada.ca`
+    },
+    au: {
+      regulator: `AUSTRAC for digital currency exchanges; ATO for tax`,
+      threshold: `Threshold transaction reports are filed for cash transactions of $10,000 or more.`,
+      docs: [`Source of funds evidence`, `AUSTRAC registration of the exchange`, `ATO capital gains records`],
+      note: `Digital currency exchanges must register with AUSTRAC before operating.`,
+      link: `https://www.austrac.gov.au`
+    }
+  };
+
+  function renderCountry() {
+    const c = COUNTRIES[document.getElementById('country').value];
+    document.getElementById('country-detail').innerHTML =
+      `<p><strong>Regulator:</strong> ${c.regulator}</p>` +
+      `<p><strong>Reporting threshold:</strong> ${c.threshold}</p>` +
+      `<p><strong>Extra documents:</strong></p><ul>${c.docs.map((d) => `<li>${d}</li>`).join('')}</ul>` +
+      `<p>${c.note}</p>` +
+      `<p><a href="${c.link}" target="_blank" rel="noopener" style="color:var(--brass)">Official regulator site</a></p>`;
+  }
+
+  const CHECKLIST = {
+    in: {
+      source: [`ITR-V acknowledgments and income computation for the years you invested`, `Form 16, salary slips, or audited accounts and GST filings`, `Gift deeds, inheritance papers or property sale agreements, if applicable`],
+      bank: [`Bank statements for each transfer to an exchange, with NEFT, RTGS, IMPS or UPI entries marked`, `For P2P purchases, order records that match the bank debits`, `LRS purpose and remittance records for any outward transfer`],
+      exchange: [`KYC and account screenshots showing name, PAN and verification status`, `Unedited trade and ledger exports (CSV) for deposits, trades and withdrawals`, `Confirm the exchange is registered with FIU-IND`],
+      tax: [`AIS or Form 26AS showing 1% TDS under Sec 194S`, `Capital gains report under Sec 115BBH (30% plus 4% cess), checked by a CA`, `CA certificate on source of funds and tax, if the bank requests one`]
+    },
+    ae: {
+      source: [`Employment contract, business licence or audited accounts`, `Records showing how the capital was earned, such as sale records or savings history`, `Bank statements showing where the funds came from`],
+      bank: [`Bank statements for each transfer to the fund or exchange`, `Wire transfer records showing sender and beneficiary details`],
+      exchange: [`Licence confirmation from VARA, ADGM FSRA or DFSA`, `Account statements and trade exports from the exchange or fund administrator`, `Custody arrangement documents`],
+      tax: [`Confirm no personal income tax applies, and keep records in case your home country taxes you`, `Tax residency certificate, if you claim treaty benefits`, `Records of any tax paid in your home country`]
+    },
+    us: {
+      source: [`Tax returns (Form 1040) for the years you invested`, `W-2s, pay stubs or business financial statements`, `Gift, inheritance or sale documents, if applicable`],
+      bank: [`Bank statements for each wire or ACH transfer to an exchange`, `Records of any cash deposits, noting the $10,000 CTR threshold and Form 8300 for business cash`],
+      exchange: [`Account statements and trade history exports`, `Confirm the exchange is registered with FinCEN as a money services business`, `KYC records showing name and verification status`],
+      tax: [`Form 1099-DA from the exchange, where issued`, `Capital gains report (Form 8949 and Schedule D)`, `FBAR filing if foreign accounts exceed $10,000 at any point in the year`]
+    },
+    uk: {
+      source: [`Payslips, P60 or accounts for the years you invested`, `Evidence of savings, sale of assets or inheritance`, `Bank statements showing where the money came from`],
+      bank: [`Bank statements for each transfer to an exchange`, `Records of any payments to individuals, such as P2P trades`],
+      exchange: [`Confirm the exchange is FCA-registered`, `Trade and ledger exports from the exchange`, `KYC records showing name and verification status`],
+      tax: [`Self Assessment returns, if you file them`, `Capital gains records for disposals`, `Records of any crypto income, such as staking rewards`]
+    },
+    sg: {
+      source: [`Employment contract or business accounts`, `Records of savings, property sale or inheritance`, `Bank statements showing where the funds came from`],
+      bank: [`Bank statements for each transfer to an exchange`, `Records of any cross-border transfers`],
+      exchange: [`Confirm the provider is licensed under the Payment Services Act`, `Trade and ledger exports from the exchange`, `KYC records showing name and verification status`],
+      tax: [`Records showing whether gains are capital or trading income`, `Income tax filing records, if applicable`, `Records of any tax paid abroad`]
+    },
+    hk: {
+      source: [`Tax returns or employment records`, `Records of savings, property sale or inheritance`, `Bank statements showing where the funds came from`],
+      bank: [`Bank statements for each transfer to a platform`, `Records of any transfers from third parties`],
+      exchange: [`Confirm the platform holds an SFC licence`, `Trade and ledger exports from the platform`, `KYC records showing name and verification status`],
+      tax: [`Records showing whether gains are capital or trading income, since tax treatment depends on it`, `Tax returns filed with the Inland Revenue Department`, `Records of any tax paid abroad`]
+    },
+    eu: {
+      source: [`Tax returns or employment records`, `Records of savings, property sale or inheritance`, `Bank statements showing where the funds came from`],
+      bank: [`Bank statements for each transfer to a provider`, `Originator and beneficiary details for crypto transfers, which EU transfer rules require`],
+      exchange: [`Confirm the provider is MiCA-authorised on the national regulator's register`, `Trade and ledger exports from the provider`, `KYC records showing name and verification status`],
+      tax: [`National tax returns for the country where you are resident`, `Capital gains records, since treatment differs by member state`, `Records of any tax paid abroad`]
+    },
+    ca: {
+      source: [`Notices of assessment or T4 slips for the years you invested`, `Records of savings, property sale or inheritance`, `Bank statements showing where the funds came from`],
+      bank: [`Bank statements for each transfer to an exchange`, `Records of any cash transactions of $10,000 or more, which trigger reports`],
+      exchange: [`Confirm the exchange is registered with FINTRAC`, `Trade and ledger exports from the exchange`, `KYC records showing name and verification status`],
+      tax: [`CRA capital gains records (Schedule 3)`, `Notices of assessment for the years with gains`, `Records of any tax paid abroad`]
+    },
+    au: {
+      source: [`Income tax returns or payment summaries for the years you invested`, `Records of savings, property sale or inheritance`, `Bank statements showing where the funds came from`],
+      bank: [`Bank statements for each transfer to an exchange`, `Records of any cash transactions of $10,000 or more, which trigger reports`],
+      exchange: [`Confirm the exchange is registered with AUSTRAC`, `Trade and ledger exports from the exchange`, `KYC records showing name and verification status`],
+      tax: [`ATO capital gains records`, `Income tax returns for the years with gains`, `Records of any tax paid abroad`]
+    }
+  };
+
+  const WALLET_ITEMS = [`List of every wallet address you own`, `Block explorer exports showing transfers between your exchange and wallets`, `Proof of wallet control, if the bank asks for it`];
+  const GROUPS = [['source', 'Source of funds'], ['bank', 'Bank to exchange trail'], ['exchange', 'Exchange history'], ['wallet', 'Self-custody wallets'], ['tax', 'Tax compliance']];
+
+  function renderChecklist() {
+    const code = document.getElementById('country').value;
+    const data = Object.assign({}, CHECKLIST[code], { wallet: WALLET_ITEMS });
+    const html = GROUPS.map(([key, title]) =>
+      `<div><h3>${title}</h3><ul>` +
+      data[key].map((t) => `<li><label><input type='checkbox' /> ${t}</label></li>`).join('') +
+      `</ul></div>`
+    ).join('');
+    document.querySelector('[aria-label="Transfer documentation checklist"] .checklist').innerHTML = html;
+  }
+
+  renderChecklist();
+
+  document.getElementById('country').addEventListener('change', (e) => setCountry(e.target.value));
+  const AGENCIES = {
+    ae: { tax: 'None for individuals (0% personal income and capital gains tax)', aml: 'UAE Financial Intelligence Unit (goAML reporting)' },
+    in: { tax: 'Income Tax Department (VDA tax under Sec 115BBH)', aml: 'FIU-IND; RBI for banking and LRS' },
+    us: { tax: 'Internal Revenue Service (IRS)', aml: 'FinCEN under the Bank Secrecy Act' },
+    uk: { tax: 'HM Revenue and Customs (HMRC)', aml: 'UK Financial Intelligence Unit (within the National Crime Agency); FCA supervises crypto AML' },
+    sg: { tax: 'Inland Revenue Authority of Singapore (IRAS)', aml: 'Suspicious Transaction Reporting Office (STRO); MAS for licensing' },
+    hk: { tax: 'Inland Revenue Department', aml: 'Joint Financial Intelligence Unit (JFIU); SFC for licensing' },
+    eu: { tax: 'National tax authority of the country of residence', aml: 'National financial intelligence units; MiCA authorisation by national regulators' },
+    ca: { tax: 'Canada Revenue Agency (CRA)', aml: 'FINTRAC' },
+    au: { tax: 'Australian Taxation Office (ATO)', aml: 'AUSTRAC' }
+  };
+
+  function renderAgencies() {
+    const code = document.getElementById('country').value;
+    const a = AGENCIES[code];
+    const rows = [
+      ['Fund manager licence', COUNTRIES[code].regulator],
+      ['Tax authority', a.tax],
+      ['AML and financial intelligence', a.aml],
+      ['Custodian', 'Institutional custodian holding assets in segregated wallets (e.g. Copper, Zodia, BitGo, Standard Chartered)'],
+      ['Fund administrator', 'Independent administrator for NAV, trade checks and investor statements (e.g. Apex, Citco, NAV Consulting)'],
+      ['Auditor and bank', 'Big-4 auditor, and a regulated bank for fiat cash']
+    ];
+    document.getElementById('agency-body').innerHTML =
+      '<table><thead><tr><th>Role</th><th>Who</th></tr></thead><tbody>' +
+      rows.map(([role, who]) => `<tr><td>${role}</td><td style='text-align:left'>${who}</td></tr>`).join('') +
+      '</tbody></table>';
+  }
+
+  const CURRENCY = {
+    ae: ['AED', 3.6725], in: ['INR', 93.8075], us: ['USD', 1], uk: ['GBP', 0.7509], sg: ['SGD', 1.278], hk: ['HKD', 7.8], eu: ['EUR', 0.8934], ca: ['CAD', 1.4321], au: ['AUD', 1.4282]
+  };
+
+  function renderCurrencyTable() {
+    const rows = Array.from(document.getElementById('country').options).map((o) => {
+      const cur = CURRENCY[o.value];
+      const rate = cur[1] ? cur[1].toFixed(4) : 'Not set';
+      const link = `https://www.xe.com/currencyconverter/convert/?Amount=1&From=USD&To=${cur[0]}`;
+      return `<tr><td>${o.text}</td><td>${cur[0]}</td><td style='text-align:left'>${rate}</td><td style='text-align:left'><a href='${link}' target='_blank' rel='noopener' style='color:var(--brass)'>Check on xe.com</a></td></tr>`;
+    }).join('');
+    document.getElementById('currency-body').innerHTML =
+      '<table><thead><tr><th>Country</th><th>Currency</th><th>1 USD =</th><th>Source</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  function horizonFor(code) {
+    const strat = STRATEGIES[state.strategy];
+    const grossRate = strat.grossRates[state.scenario];
+    const f = FEES[code];
+    const taxRate = TAX[code].rate / 100;
+    let balance = state.principal, hwm = state.principal;
+    for (let y = 1; y <= state.horizon; y++) {
+      const r = simulateYear(balance, hwm, grossRate, f[0], f[1], taxRate);
+      balance = r.end;
+      hwm = r.newHWM;
+    }
+    return balance;
+  }
+
+  function renderInvestmentTable() {
+    const fmt = (v, cur) => cur + ' ' + Math.round(v).toLocaleString('en-US');
+    const rows = Array.from(document.getElementById('country').options).map((o) => {
+      const code = o.value;
+      const cur = CURRENCY[code];
+      const fx = cur[1] || 1;
+      return `<tr><td>${o.text}</td><td>${fmt(state.principal * fx, cur[0])}</td><td>${fmt(horizonFor(code) * fx, cur[0])}</td><td>${TAX[code].rate.toFixed(2)}%</td></tr>`;
+    }).join('');
+    document.getElementById('invest-body').innerHTML =
+      '<table><thead><tr><th>Country</th><th>Starting value</th><th>Ending value</th><th>Tax rate</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  renderCurrencyTable();
+
+  document.getElementById('fxRate').addEventListener('input', (e) => {
+    state.fx = parseFloat(e.target.value) || 0;
+    render();
+  });
+
+  setCountry('ae');
+
+  render();
+</script>
+</body>
+</html>
