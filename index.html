@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAE Hedge Fund & Crypto Scenario Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --green: #10b981;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 880px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.05rem;
+      margin-bottom: 16px;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: #e2e8f0;
+    }
+
+    .control-group label span.val {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    select, input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .btn-toggle {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-toggle.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    .residency-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .kpi .label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi .value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .kpi .sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .positive { color: var(--green); }
+    .negative { color: var(--red); }
+    .neutral { color: var(--accent); }
+
+    .breakdown-bar-wrap {
+      margin: 18px 0;
+    }
+
+    .breakdown-bar {
+      height: 16px;
+      width: 100%;
+      background: var(--bg);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+    }
+
+    .bar-net { background: var(--green); height: 100%; transition: width 0.25s ease; }
+    .bar-fee { background: var(--amber); height: 100%; transition: width 0.25s ease; }
+    .bar-tax { background: var(--red); height: 100%; transition: width 0.25s ease; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+    }
+
+    tr.highlight-row {
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .alert-box {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      color: #fde68a;
+    }
+
+    .alert-box.danger {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
+
+    .meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .tag {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+    }
+
+    footer {
+      margin-top: 24px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>UAE Hedge Fund & Crypto Scenario Simulator</h1>
+      <p>Model gross returns, "2 and 20" fee drag, market cycles, and UAE vs. India tax impact across DIFC, ADGM & VARA strategies.</p>
+    </header>
+
+    <div class="grid">
+      <!-- Controls Panel -->
+      <div class="card">
+        <h2>1. Parameters & Scenario</h2>
+
+        <div class="control-group">
+          <label for="strategy">Fund Strategy</label>
+          <select id="strategy">
+            <option value="arbitrage">Market-Neutral Crypto Arbitrage (12%–20%)</option>
+            <option value="macro">Multi-Strategy & Global Macro (10%–18%)</option>
+            <option value="quant">Quant & Systematic Crypto (20%–40%+)</option>
+            <option value="directional">Directional / Long-Short Crypto (-15% to +50%+)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>Market Scenario</label>
+          <div class="btn-group" id="scenario-buttons">
+            <button type="button" class="btn-toggle" data-scenario="bear">Bear / Stress</button>
+            <button type="button" class="btn-toggle active" data-scenario="base">Base Case</button>
+            <button type="button" class="btn-toggle" data-scenario="bull">Bull Cycle</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label for="principal">
+            <span>Initial Principal (USD / USDT)</span>
+            <span class="val" id="principal-display">$100,000</span>
+          </label>
+          <input type="number" id="principal" value="100000" min="10000" step="10000" />
+        </div>
+
+        <div class="control-group">
+          <label for="horizon">
+            <span>Investment Horizon</span>
+            <span class="val" id="horizon-display">1 Year</span>
+          </label>
+          <input type="range" id="horizon" min="1" max="5" step="1" value="1" />
+        </div>
+
+        <div class="control-group">
+          <label for="mgmtFee">
+            <span>Annual Management / Pass-Through Fee</span>
+            <span class="val" id="mgmtFee-display">2.0%</span>
+          </label>
+          <input type="range" id="mgmtFee" min="0" max="5" step="0.25" value="2.0" />
+        </div>
+
+        <div class="control-group">
+          <label for="perfFee">
+            <span>Performance Fee (Above High-Water Mark)</span>
+            <span class="val" id="perfFee-display">20%</span>
+          </label>
+          <input type="range" id="perfFee" min="0" max="30" step="1" value="20" />
+        </div>
+
+        <div class="control-group">
+          <label>Tax Residency</label>
+          <div class="residency-group" id="residency-buttons">
+            <button type="button" class="btn-toggle active" data-residency="uae">UAE Resident (0%)</button>
+            <button type="button" class="btn-toggle" data-residency="india">India Resident (31.2%)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Output Panel -->
+      <div class="card">
+        <h2>2. Projected Outcome & Breakdown</h2>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="label">Ending Net Balance</div>
+            <div class="value neutral" id="kpi-ending">$116,000</div>
+            <div class="sub" id="kpi-cagr">Net Annualized: +16.0%</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Net Take-Home Profit</div>
+            <div class="value positive" id="kpi-net-profit">+$16,000</div>
+            <div class="sub" id="kpi-gross-profit">Gross Return: +22.5%</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Total Fund Fee Drag</div>
+            <div class="value" style="color: var(--amber);" id="kpi-fees">-$6,500</div>
+            <div class="sub" id="kpi-fee-split">Mgmt + Perf Fees</div>
+          </div>
+          <div class="kpi">
+            <div class="label">Estimated Tax Liability</div>
